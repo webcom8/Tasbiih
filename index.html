@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المسبحة الرقمية</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{direction:rtl;font-family:'Amiri',serif;background:#0b1d35;color:#e8d5a3;min-height:100vh}
+.geo-bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.05}
+.content-wrap{position:relative;z-index:1}
+.header{text-align:center;padding:1.8rem 1rem 1.2rem;border-bottom:1px solid rgba(212,175,55,0.2);background:rgba(5,12,25,0.6)}
+.bismillah{font-size:22px;color:#d4af37;margin-bottom:0.4rem}
+.site-title{font-size:30px;font-weight:700;color:#f0e0a0}
+.tabs{display:flex;justify-content:center;background:rgba(5,12,25,0.4);border-bottom:1px solid rgba(212,175,55,0.15)}
+.tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;color:rgba(212,175,55,0.5);padding:0.8rem 2.5rem;font-family:'Amiri',serif;font-size:19px;cursor:pointer;transition:all 0.3s}
+.tab-btn.active{color:#d4af37;border-bottom-color:#d4af37}
+.tab-btn:hover{color:#d4af37}
+.pane{display:none;padding:1.6rem 1.2rem;max-width:700px;margin:0 auto}
+.pane.active{display:block}
+
+/* ── المسبحة ── */
+.dhikr-name{text-align:center;font-size:23px;color:#d4af37;margin-bottom:0.3rem;line-height:1.55}
+.dhikr-target{text-align:center;font-size:13px;color:rgba(212,175,55,0.55);font-family:sans-serif;margin-bottom:1.2rem}
+.ring-wrap{position:relative;width:230px;height:230px;margin:0 auto 1.2rem}
+.ring-wrap svg{width:230px;height:230px}
+.center-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:104px;height:104px;border-radius:50%;background:#b8860b;border:2px solid #d4af37;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform 0.08s;user-select:none}
+.center-btn:active{transform:translate(-50%,-50%) scale(0.93)}
+.count-num{font-size:34px;font-weight:700;color:#fff8e7;font-family:'Amiri',serif;line-height:1}
+.count-sub{font-size:11px;color:rgba(255,248,231,0.65);font-family:sans-serif;margin-top:3px}
+.prog-bar{width:100%;height:6px;background:rgba(212,175,55,0.12);border-radius:3px;margin-bottom:1.2rem;overflow:hidden}
+.prog-fill{height:100%;background:#d4af37;border-radius:3px;transition:width 0.25s}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:1.2rem}
+.btn-g{background:transparent;border:1px solid rgba(212,175,55,0.4);color:#d4af37;padding:0.4rem 1rem;border-radius:20px;cursor:pointer;font-family:'Amiri',serif;font-size:16px;transition:all 0.2s}
+.btn-g:hover,.btn-g.sel{background:rgba(212,175,55,0.15);border-color:#d4af37}
+.orn{text-align:center;color:rgba(212,175,55,0.25);font-size:15px;letter-spacing:6px;margin:0.8rem 0}
+.section-label{text-align:center;font-size:13px;color:rgba(212,175,55,0.45);font-family:sans-serif;margin-bottom:0.8rem}
+
+/* ── شبكة الأذكار مع حالة الإنجاز ── */
+.dhikr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+
+.dsel{
+  position:relative;
+  background:rgba(212,175,55,0.04);
+  border:1px solid rgba(212,175,55,0.18);
+  color:#e8d5a3;
+  padding:0.7rem 0.5rem 0.55rem;
+  border-radius:9px;
+  cursor:pointer;
+  font-family:'Amiri',serif;
+  font-size:15px;
+  text-align:center;
+  transition:all 0.25s;
+  line-height:1.55;
+  overflow:hidden;
+}
+.dsel:hover{background:rgba(212,175,55,0.1);border-color:rgba(212,175,55,0.4)}
+.dsel.sel{background:rgba(212,175,55,0.14);border-color:#d4af37;color:#d4af37}
+
+/* شريط الإنجاز السفلي */
+.dsel .done-bar{
+  position:absolute;
+  bottom:0; right:0; left:0;
+  height:3px;
+  background:transparent;
+  transition:background 0.3s;
+}
+.dsel.completed .done-bar{background:#d4af37;}
+
+/* أيقونة الإنجاز */
+.dsel .done-tick{
+  display:none;
+  position:absolute;
+  top:5px; left:6px;
+  width:18px; height:18px;
+  border-radius:50%;
+  background:#d4af37;
+  align-items:center;
+  justify-content:center;
+  font-size:10px;
+  color:#0b1d35;
+  font-weight:700;
+  font-family:sans-serif;
+  animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.dsel.completed .done-tick{display:flex;}
+
+/* خط شطب ناعم */
+.dsel.completed .dsel-text{
+  position:relative;
+  color:rgba(212,175,55,0.55);
+}
+.dsel.completed .dsel-text::after{
+  content:'';
+  position:absolute;
+  top:50%; right:0; left:0;
+  height:1.5px;
+  background:rgba(212,175,55,0.5);
+  border-radius:1px;
+  animation:strikeIn 0.35s ease forwards;
+}
+
+@keyframes strikeIn{from{transform:scaleX(0);transform-origin:right}to{transform:scaleX(1);transform-origin:right}}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes starPop{0%{transform:scale(0) rotate(-20deg)}60%{transform:scale(1.2) rotate(5deg)}100%{transform:scale(1) rotate(0deg)}}
+
+/* إنجاز المسبحة */
+.tasbih-achievement{
+  display:none;flex-direction:column;align-items:center;
+  padding:1.5rem 1rem 1.3rem;margin-bottom:0.5rem;
+  border:1px solid rgba(212,175,55,0.3);border-radius:14px;
+  background:rgba(212,175,55,0.06);animation:fadeIn 0.4s ease;
+}
+.tasbih-achievement.show{display:flex}
+.achievement-icon{font-size:52px;margin-bottom:0.4rem;animation:starPop 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+.achievement-title{font-size:22px;color:#d4af37;font-family:'Amiri',serif;margin-bottom:0.2rem}
+.achievement-sub{font-size:13px;color:rgba(212,175,55,0.6);font-family:sans-serif;margin-bottom:1rem}
+.achievement-reset{background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.4);color:#d4af37;padding:0.45rem 1.8rem;border-radius:20px;cursor:pointer;font-family:'Amiri',serif;font-size:17px;transition:all 0.2s}
+.achievement-reset:hover{background:rgba(212,175,55,0.22)}
+
+/* ── الأذكار ── */
+.ak-card{background:rgba(212,175,55,0.03);border:1px solid rgba(212,175,55,0.15);border-radius:13px;padding:1.1rem 1.2rem;margin-bottom:0.9rem;transition:border-color 0.3s,opacity 0.3s}
+.ak-card:hover{background:rgba(212,175,55,0.06);border-color:rgba(212,175,55,0.28)}
+.ak-card.done{opacity:0.4}
+.ak-text{font-size:21px;color:#f0e0a0;text-align:center;line-height:1.85;margin-bottom:0.7rem}
+.ak-card.done .ak-text{text-decoration:line-through;text-decoration-color:rgba(212,175,55,0.4)}
+.ak-badge{display:inline-block;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.2);border-radius:18px;padding:2px 13px;font-size:12px;color:#d4af37;font-family:sans-serif;margin-bottom:0.65rem}
+.ak-fadl{font-size:13px;color:rgba(232,213,163,0.68);font-family:sans-serif;line-height:1.75;border-top:1px solid rgba(212,175,55,0.1);padding-top:0.6rem}
+.ak-src{font-size:11px;color:rgba(212,175,55,0.38);font-family:sans-serif;margin-top:0.3rem}
+.ak-counter-row{display:flex;align-items:center;justify-content:space-between;margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid rgba(212,175,55,0.1);gap:8px}
+.ak-cnt-btn{width:40px;height:40px;border-radius:50%;background:#b8860b;border:2px solid #d4af37;color:#fff8e7;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Amiri',serif;transition:transform 0.08s;user-select:none;flex-shrink:0}
+.ak-cnt-btn:active{transform:scale(0.88)}
+.ak-cnt-display{display:flex;flex-direction:column;align-items:center;min-width:50px;flex-shrink:0}
+.ak-cnt-num{font-size:26px;font-weight:700;color:#d4af37;font-family:'Amiri',serif;line-height:1}
+.ak-cnt-lbl{font-size:11px;color:rgba(212,175,55,0.5);font-family:sans-serif;margin-top:2px}
+.ak-prog-wrap{flex:1;display:flex;flex-direction:column;gap:4px}
+.ak-mini-prog{height:5px;background:rgba(212,175,55,0.1);border-radius:3px;overflow:hidden}
+.ak-mini-fill{height:100%;background:#d4af37;border-radius:3px;transition:width 0.2s}
+.ak-prog-lbl{font-size:11px;color:rgba(212,175,55,0.45);font-family:sans-serif}
+.ak-right{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex-shrink:0}
+.ak-reset-sm{background:transparent;border:1px solid rgba(212,175,55,0.2);color:rgba(212,175,55,0.5);padding:3px 10px;border-radius:12px;cursor:pointer;font-family:sans-serif;font-size:11px;transition:all 0.2s}
+.ak-reset-sm:hover{border-color:rgba(212,175,55,0.45);color:#d4af37}
+.done-btn{background:transparent;border:1px solid rgba(212,175,55,0.28);color:rgba(212,175,55,0.6);padding:4px 13px;border-radius:12px;cursor:pointer;font-family:sans-serif;font-size:12px;transition:all 0.2s}
+.done-btn:hover{background:rgba(212,175,55,0.1);color:#d4af37}
+.done-btn.done{background:rgba(212,175,55,0.18);color:#d4af37;border-color:#d4af37}
+.reset-btn{display:block;margin:1rem auto 2rem;background:transparent;border:1px solid rgba(212,175,55,0.2);color:rgba(212,175,55,0.45);padding:0.5rem 2rem;border-radius:20px;cursor:pointer;font-family:sans-serif;font-size:13px;transition:all 0.2s}
+.reset-btn:hover{border-color:rgba(212,175,55,0.45);color:#d4af37}
+.adhkar-achievement{display:none;border-radius:16px;text-align:center;padding:2rem 1rem 1.5rem;margin-bottom:1.2rem;background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.35)}
+.adhkar-achievement.show{display:block;animation:fadeIn 0.6s ease}
+.stars-row{font-size:28px;letter-spacing:6px;margin-bottom:0.6rem}
+.ach-big-title{font-size:28px;color:#d4af37;font-family:'Amiri',serif;margin-bottom:0.3rem}
+.ach-verse{font-size:15px;color:rgba(232,213,163,0.75);font-family:'Amiri',serif;line-height:1.8;margin-bottom:0.3rem}
+.ach-verse-src{font-size:12px;color:rgba(212,175,55,0.4);font-family:sans-serif;margin-bottom:1.1rem}
+.ach-reset-all{background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.4);color:#d4af37;padding:0.5rem 2rem;border-radius:20px;cursor:pointer;font-family:'Amiri',serif;font-size:17px;transition:all 0.2s}
+.ach-reset-all:hover{background:rgba(212,175,55,0.22)}
+
+/* ── شريط الصوت الثابت ── */
+.audio-bar{
+  position:fixed;bottom:0;right:0;left:0;z-index:100;
+  background:rgba(5,12,25,0.92);
+  border-top:1px solid rgba(212,175,55,0.2);
+  padding:0.55rem 1.2rem;
+  display:flex;align-items:center;gap:12px;
+  backdrop-filter:blur(6px);
+}
+.audio-play-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:#b8860b;border:1.5px solid #d4af37;
+  color:#fff8e7;font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background 0.2s;
+}
+.audio-play-btn:hover{background:#d4af37}
+.audio-info{display:flex;flex-direction:column;flex-shrink:0}
+.audio-title{font-size:13px;color:#d4af37;font-family:'Amiri',serif;line-height:1.2}
+.audio-sub{font-size:10px;color:rgba(212,175,55,0.45);font-family:sans-serif;margin-top:1px}
+.vol-wrap{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end}
+.vol-icon{font-size:14px;color:rgba(212,175,55,0.6)}
+.vol-slider{
+  width:90px;height:3px;
+  -webkit-appearance:none;appearance:none;
+  background:rgba(212,175,55,0.2);border-radius:2px;outline:none;cursor:pointer;
+}
+.vol-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;
+  border-radius:50%;background:#d4af37;cursor:pointer;
+}
+.vol-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#d4af37;border:none;cursor:pointer}
+/* مسافة سفلية لمنع تغطية المحتوى بالشريط */
+.content-wrap{padding-bottom:60px}
+</style>
+</head>
+<body>
+
+<!-- عنصر الصوت — مستمر بين الصفحات -->
+<audio id="bg-audio" loop preload="auto" style="display:none">
+  <source src="quran_nature.mp3" type="audio/mpeg">
+</audio>
+
+<!-- شريط التحكم بالصوت الثابت أسفل الشاشة -->
+<div class="audio-bar">
+  <button class="audio-play-btn" id="play-btn" onclick="toggleAudio()" title="تشغيل / إيقاف">▶</button>
+  <div class="audio-info">
+    <span class="audio-title">القرآن الكريم مع صوت المطر</span>
+    <span class="audio-sub">القارئ: محمد صديق المنشاوي</span>
+  </div>
+  <div class="vol-wrap">
+    <span class="vol-icon">🔊</span>
+    <input class="vol-slider" type="range" min="0" max="100" value="25" oninput="setVol(this.value)" title="مستوى الصوت">
+  </div>
+</div>
+
+<svg class="geo-bg" viewBox="0 0 700 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="geo" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
+      <polygon points="40,2 78,20 78,60 40,78 2,60 2,20" fill="none" stroke="#d4af37" stroke-width="0.5"/>
+      <polygon points="40,14 66,26 66,54 40,66 14,54 14,26" fill="none" stroke="#d4af37" stroke-width="0.3"/>
+      <line x1="40" y1="2" x2="40" y2="78" stroke="#d4af37" stroke-width="0.2"/>
+      <line x1="2" y1="20" x2="78" y2="60" stroke="#d4af37" stroke-width="0.2"/>
+      <line x1="78" y1="20" x2="2" y2="60" stroke="#d4af37" stroke-width="0.2"/>
+    </pattern>
+  </defs>
+  <rect width="700" height="900" fill="url(#geo)"/>
+</svg>
+
+<div class="content-wrap">
+
+  <div class="header">
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+    <div class="site-title">المسبحة الرقمية</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tasbih',this)">📿 المسبحة</button>
+    <button class="tab-btn" onclick="showTab('adhkar',this)">📖 الأذكار اليومية</button>
+  </div>
+
+  <!-- ═══ تبويب المسبحة ═══ -->
+  <div id="pane-tasbih" class="pane active">
+    <div class="dhikr-name" id="dname">سُبْحَانَ اللَّهِ</div>
+    <div class="dhikr-target" id="dtarget">الهدف: ٣٣ مرة</div>
+
+    <div class="ring-wrap">
+      <svg viewBox="0 0 230 230">
+        <defs>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#8b6914"/>
+            <stop offset="100%" style="stop-color:#d4af37"/>
+          </linearGradient>
+        </defs>
+        <circle cx="115" cy="115" r="103" fill="none" stroke="rgba(212,175,55,0.08)" stroke-width="11"/>
+        <circle cx="115" cy="115" r="103" fill="none" stroke="url(#goldGrad)" stroke-width="11"
+          stroke-dasharray="647.2" stroke-dashoffset="647.2" id="ring-arc"
+          stroke-linecap="round" transform="rotate(-90 115 115)"/>
+        <g id="beads"></g>
+      </svg>
+      <button class="center-btn" onclick="tap()" id="tap-btn">
+        <span class="count-num" id="cnum">٠</span>
+        <span class="count-sub" id="tap-sub">اضغط</span>
+      </button>
+    </div>
+
+    <div class="prog-bar"><div class="prog-fill" id="pfill" style="width:0%"></div></div>
+
+    <div class="controls">
+      <button class="btn-g sel" id="t33"  onclick="setTarget(33,'t33')">٣٣</button>
+      <button class="btn-g"     id="t100" onclick="setTarget(100,'t100')">١٠٠</button>
+      <button class="btn-g"     id="t3"   onclick="setTarget(3,'t3')">٣</button>
+      <button class="btn-g"     id="tinf" onclick="setTarget(0,'tinf')">بلا حد</button>
+    </div>
+
+    <!-- إنجاز المسبحة -->
+    <div class="tasbih-achievement" id="tasbih-ach">
+      <div class="achievement-icon" id="ach-icon">🏅</div>
+      <div class="achievement-title" id="ach-title">ما شاء الله!</div>
+      <div class="achievement-sub" id="ach-sub">أكملت ٣٣ تسبيحة</div>
+      <button class="achievement-reset" onclick="resetCur()">↺ إعادة التسبيح</button>
+    </div>
+
+    <div class="orn">✦ ✦ ✦</div>
+    <div class="section-label">اختر الذكر — الأذكار المنجزة تُشطب تلقائياً</div>
+    <div class="dhikr-grid" id="dhikr-grid"></div>
+  </div>
+
+  <!-- ═══ تبويب الأذكار ═══ -->
+  <div id="pane-adhkar" class="pane">
+    <div style="text-align:center;margin-bottom:1.2rem">
+      <div style="font-size:26px;color:#d4af37">الأذكار اليومية</div>
+      <div style="font-size:13px;color:rgba(212,175,55,0.45);font-family:sans-serif;margin-top:0.3rem">اضغط الزر الذهبي للعد — ثم اضغط "تم" عند الانتهاء</div>
+    </div>
+    <div class="adhkar-achievement" id="adhkar-ach">
+      <div class="stars-row">✦ ✦ ✦</div>
+      <div class="ach-big-title">بارك الله فيك</div>
+      <div class="ach-verse">﴿ وَالذَّاكِرِينَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتِ أَعَدَّ اللَّهُ لَهُم مَّغْفِرَةً وَأَجْرًا عَظِيمًا ﴾</div>
+      <div class="ach-verse-src">سورة الأحزاب — ٣٥</div>
+      <button class="ach-reset-all" onclick="resetAk()">↺ إعادة الأذكار من البداية</button>
+    </div>
+    <div id="ak-list"></div>
+    <button class="reset-btn" id="reset-all-btn" onclick="resetAk()">↺ إعادة الأذكار من البداية</button>
+  </div>
+
+</div>
+
+<script>
+const toAR = n => n.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+const ADHKAR = [
+  {text:'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ', repeat:'مرة واحدة أو أكثر', target:0,
+   fadl:'من صلى عليّ واحدة صلى الله عليه عشراً وحُطّت عنه عشر خطيئات ورُفعت له عشر درجات.', src:'رواه النسائي وصححه الألباني'},
+  {text:'أَسْتَغْفِرُ اللَّهَ العَلِيَّ العَظِيمَ وَأَتُوبُ إِلَيْهِ', repeat:'٣ مرات', target:3,
+   fadl:'من قالها غُفرت ذنوبه وإن كان فرّ من الزحف.', src:'رواه أبو داود والترمذي'},
+  {text:'اللَّهُمَّ أَنتَ رَبِّي لَا إِلَهَ إِلَّا أَنتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنتَ', repeat:'مرة واحدة صباحاً ومساءً', target:0,
+   fadl:'سيد الاستغفار — من قالها موقناً بها حين يُمسي فمات من ليلته دخل الجنة، وكذلك حين يُصبح.', src:'رواه البخاري'},
+  {text:'سُبْحَانَ اللَّهِ — الحَمْدُ لِلَّهِ — اللَّهُ أَكْبَرُ', repeat:'٣٣ مرة لكل منها', target:33,
+   fadl:'من سبّح وحمد وكبّر ثلاثاً وثلاثين ثم قال لا إله إلا الله وحده لا شريك له له الملك وله الحمد وهو على كل شيء قدير — غُفرت خطاياه وإن كانت مثل زبد البحر.', src:'رواه مسلم'},
+  {text:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ العَلِيِّ العَظِيمِ', repeat:'مرة واحدة أو أكثر', target:0,
+   fadl:'هي كنز من كنوز الجنة ودواء من تسعة وتسعين داء أيسرها الهمّ.', src:'رواه الطبراني والحاكم'},
+  {text:'لَا إِلَهَ إِلَّا اللَّهُ', repeat:'١٠٠ مرة', target:100,
+   fadl:'من قالها مائة مرة كانت له عدل عشر رقاب وكُتبت له مائة حسنة ومُحيت عنه مائة سيئة.', src:'متفق عليه'},
+  {text:'لَا إِلَهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ', repeat:'مرة واحدة أو أكثر', target:0,
+   fadl:'دعاء ذي النون — ما دعا به مكروب إلا فرّج الله كربته، وما دعا به مسلم في شيء قط إلا استجاب الله له.', src:'رواه الترمذي وصححه الألباني'},
+  {text:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ العَظِيمِ', repeat:'مرة واحدة أو أكثر', target:0,
+   fadl:'كلمتان خفيفتان على اللسان ثقيلتان في الميزان حبيبتان إلى الرحمن — وهذا تاج الذكر.', src:'متفق عليه'},
+  {text:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ العَلِيمُ', repeat:'٣ مرات', target:3,
+   fadl:'من قالها ثلاث مرات حين يُصبح وثلاث مرات حين يُمسي لم يضرّه شيء.', src:'رواه أبو داود والترمذي'},
+  {text:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ', repeat:'٣ مرات', target:3,
+   fadl:'قالها النبي ﷺ فقال إنها توازن ما قلته منذ الصبح — وهي تاج الذكر المطلق.', src:'رواه مسلم'},
+  {text:'سُبْحَانَ اللَّهِ وَالحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ', repeat:'مرة واحدة أو أكثر', target:0,
+   fadl:'لأن أقول سبحان الله والحمد لله ولا إله إلا الله والله أكبر أحبّ إليّ مما طلعت عليه الشمس.', src:'رواه مسلم'},
+  {text:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', repeat:'١٠٠ مرة', target:100,
+   fadl:'تاج الذكر — من قالها مائة مرة في يوم كانت له عدل عشر رقاب وكُتبت له مائة حسنة ومُحيت عنه مائة سيئة وكانت له حرزاً من الشيطان يومه ذلك حتى يُمسي ولم يأتِ أحدٌ بأفضل مما جاء به إلا رجلٌ عمل أكثر منه.', src:'متفق عليه'}
+];
+
+const ACHIEVEMENTS = {
+  3:   {icon:'🌟', title:'أحسنت!',       sub:'أكملت ٣ مرات'},
+  33:  {icon:'🏅', title:'ما شاء الله!', sub:'أكملت ٣٣ تسبيحة'},
+  100: {icon:'🏆', title:'سبحان الله!',  sub:'أكملت ١٠٠ مرة — أجرٌ عظيم'},
+  0:   {icon:'✨', title:'بارك الله فيك!',sub:'استمر في ذكر الله'}
+};
+
+/* ── حالة المسبحة ── */
+let cnt = 0, target = 33, achShown = false;
+let currentIdx = 0;
+let dhikrState  = ADHKAR.map(() => null);   /* null | 'active' | 'done' */
+let dhikrCounts = ADHKAR.map(() => 0);      /* العدد الحقيقي لكل ذكر */
+/* الهدف الفعلي لكل ذكر — نحفظ القيمة كما هي بدون تحويل */
+let dhikrTargets = ADHKAR.map(a => a.target);
+
+/* ── حالة الأذكار ── */
+let doneMap = {};
+let akCounts = ADHKAR.map(() => 0);
+
+/* ══ بناء الشبكة ══ */
+function buildGrid() {
+  const g = document.getElementById('dhikr-grid');
+  ADHKAR.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'dsel' + (i === 0 ? ' sel' : '');
+    btn.id = 'dsel-' + i;
+    btn.onclick = () => selDhikr(i);
+    btn.innerHTML = `<span class="done-tick">✓</span><span class="dsel-text">${a.text}</span><span class="done-bar"></span>`;
+    g.appendChild(btn);
+  });
+  /* الذكر الأول نشط */
+  dhikrState[0] = 'active';
+}
+
+function refreshGrid() {
+  ADHKAR.forEach((_, i) => {
+    const btn = document.getElementById('dsel-' + i);
+    if (!btn) return;
+    btn.className = 'dsel';
+    if (i === currentIdx) btn.classList.add('sel');
+    if (dhikrState[i] === 'done') btn.classList.add('completed');
+  });
+}
+
+/* ══ تبويبات ══ */
+function showTab(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pane-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ══ رسم الحبات ══ */
+function drawBeads(cur, max) {
+  const svg = document.getElementById('beads'); svg.innerHTML = '';
+  const n = Math.min(max > 0 ? max : 33, 60);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+    const x = 115 + 103 * Math.cos(a), y = 115 + 103 * Math.sin(a);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y);
+    c.setAttribute('r', n > 40 ? 2.6 : 4.2);
+    c.setAttribute('fill', i < cur ? '#d4af37' : 'rgba(212,175,55,0.12)');
+    c.setAttribute('stroke', i < cur ? '#f0c84a' : 'rgba(212,175,55,0.25)');
+    c.setAttribute('stroke-width', '0.5');
+    svg.appendChild(c);
+  }
+}
+
+function updateArc(cur, max) {
+  const arc = document.getElementById('ring-arc');
+  const pct = max > 0 ? Math.min(cur / max, 1) : (cur % 33) / 33;
+  arc.style.strokeDashoffset = 647.2 * (1 - pct);
+}
+
+function updateUI() {
+  document.getElementById('cnum').textContent = toAR(cnt);
+  const pct = target > 0 ? Math.min(cnt / target * 100, 100) : (cnt % 33) / 33 * 100;
+  document.getElementById('pfill').style.width = pct + '%';
+  drawBeads(cnt, target > 0 ? target : 33);
+  updateArc(cnt, target > 0 ? target : 33);
+}
+
+function tap() {
+  if (achShown) return;
+  cnt++;
+  dhikrCounts[currentIdx] = cnt;
+  if (target > 0 && cnt >= target) {
+    updateUI();
+    showAch();
+    return;
+  }
+  updateUI();
+}
+
+function showAch() {
+  achShown = true;
+  dhikrCounts[currentIdx] = cnt;
+  dhikrState[currentIdx]  = 'done';
+  refreshGrid();
+
+  const realTarget = ADHKAR[currentIdx].target;
+  const key = realTarget in ACHIEVEMENTS ? realTarget : 0;
+  const a = ACHIEVEMENTS[key];
+  document.getElementById('ach-icon').textContent  = a.icon;
+  document.getElementById('ach-title').textContent = a.title;
+  document.getElementById('ach-sub').textContent   = 'أكملت ' + toAR(cnt) + ' مرة';
+  const el = document.getElementById('tasbih-ach');
+  el.classList.add('show');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function resetCur() {
+  cnt = 0; achShown = false;
+  dhikrCounts[currentIdx] = 0;
+  document.getElementById('tasbih-ach').classList.remove('show');
+  if (dhikrState[currentIdx] === 'done') {
+    dhikrState[currentIdx] = 'active';
+    refreshGrid();
+  }
+  updateUI();
+}
+
+function setTarget(n, id) {
+  target = n;
+  document.querySelectorAll('.btn-g[id^="t"]').forEach(b => b.classList.remove('sel'));
+  if (id) document.getElementById(id)?.classList.add('sel');
+  document.getElementById('dtarget').textContent = n > 0 ? 'الهدف: ' + toAR(n) + ' مرة' : 'الهدف: بلا حد';
+  updateUI();
+}
+
+function selDhikr(i) {
+  dhikrCounts[currentIdx] = cnt;
+  if (dhikrState[currentIdx] !== 'done' && cnt === 0) dhikrState[currentIdx] = null;
+
+  currentIdx = i;
+  if (dhikrState[i] !== 'done') dhikrState[i] = 'active';
+  refreshGrid();
+
+  const d = ADHKAR[i];
+  document.getElementById('dname').textContent = d.text;
+
+  const t = d.target;                  /* القيمة الحقيقية: 0 أو 3 أو 33 أو 100 */
+  const displayT = t > 0 ? t : 33;    /* للحلقة فقط */
+  const ids = { 3: 't3', 33: 't33', 100: 't100' };
+
+  cnt    = dhikrCounts[i];
+  target = displayT;
+
+  document.querySelectorAll('.btn-g[id^="t"]').forEach(b => b.classList.remove('sel'));
+  if (t > 0 && ids[t]) document.getElementById(ids[t])?.classList.add('sel');
+  else document.getElementById('tinf')?.classList.add('sel');
+  document.getElementById('dtarget').textContent = t > 0
+    ? 'الهدف: ' + toAR(t) + ' مرة'
+    : 'الهدف: بلا حد';
+
+  if (dhikrState[i] === 'done') {
+    achShown = true;
+    const realTarget = d.target;
+    const key = realTarget in ACHIEVEMENTS ? realTarget : 0;
+    const a = ACHIEVEMENTS[key];
+    document.getElementById('ach-icon').textContent  = a.icon;
+    document.getElementById('ach-title').textContent = a.title;
+    document.getElementById('ach-sub').textContent   = 'أكملت ' + toAR(dhikrCounts[i]) + ' مرة';
+    document.getElementById('tasbih-ach').classList.add('show');
+  } else {
+    achShown = false;
+    document.getElementById('tasbih-ach').classList.remove('show');
+  }
+
+  updateUI();
+}
+
+/* ══ الأذكار اليومية ══ */
+function akTap(i) {
+  akCounts[i]++;
+  const el = document.getElementById('ak-n-' + i);
+  if (el) el.textContent = toAR(akCounts[i]);
+  const tgt = ADHKAR[i].target;
+  if (tgt > 0) {
+    const fill = document.getElementById('ak-f-' + i);
+    const lbl = document.getElementById('ak-l-' + i);
+    if (fill) fill.style.width = Math.min(akCounts[i] / tgt * 100, 100) + '%';
+    if (lbl) lbl.textContent = toAR(akCounts[i]) + ' / ' + toAR(tgt);
+    if (akCounts[i] >= tgt) {
+      const card = el?.closest('.ak-card');
+      if (card) { card.style.borderColor = 'rgba(212,175,55,0.7)'; setTimeout(() => card.style.borderColor = '', 900); }
+    }
+  }
+}
+
+function akReset(i) {
+  akCounts[i] = 0;
+  const el = document.getElementById('ak-n-' + i);
+  if (el) el.textContent = toAR(0);
+  const fill = document.getElementById('ak-f-' + i);
+  if (fill) fill.style.width = '0%';
+  const lbl = document.getElementById('ak-l-' + i);
+  if (lbl) lbl.textContent = '٠ / ' + toAR(ADHKAR[i].target);
+}
+
+function markDone(i) {
+  doneMap[i] = !doneMap[i];
+  renderAk();
+  checkAllDone();
+}
+
+function checkAllDone() {
+  const all = ADHKAR.every((_, i) => doneMap[i]);
+  document.getElementById('adhkar-ach').classList.toggle('show', all);
+  document.getElementById('reset-all-btn').style.display = all ? 'none' : 'block';
+  if (all) document.getElementById('adhkar-ach').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderAk() {
+  const c = document.getElementById('ak-list'); c.innerHTML = '';
+  ADHKAR.forEach((a, i) => {
+    const done = !!doneMap[i];
+    const cur = akCounts[i];
+    const tgt = a.target || 0;
+    const pct = tgt > 0 ? Math.min(cur / tgt * 100, 100) : 0;
+    const hasProg = tgt > 0;
+    const div = document.createElement('div');
+    div.className = 'ak-card' + (done ? ' done' : '');
+    div.innerHTML = `
+      <div style="text-align:center;margin-bottom:0.55rem"><span class="ak-badge">${a.repeat}</span></div>
+      <div class="ak-text">${a.text}</div>
+      <div class="ak-fadl">${a.fadl}<div class="ak-src">📚 ${a.src}</div></div>
+      <div class="ak-counter-row">
+        <button class="ak-cnt-btn" onclick="akTap(${i})">+</button>
+        <div class="ak-cnt-display">
+          <span class="ak-cnt-num" id="ak-n-${i}">${toAR(cur)}</span>
+          <span class="ak-cnt-lbl">${hasProg ? '/ ' + toAR(tgt) : 'عداد'}</span>
+        </div>
+        ${hasProg ? `<div class="ak-prog-wrap">
+          <div class="ak-mini-prog"><div class="ak-mini-fill" id="ak-f-${i}" style="width:${pct}%"></div></div>
+          <span class="ak-prog-lbl" id="ak-l-${i}">${toAR(cur)} / ${toAR(tgt)}</span>
+        </div>` : '<div style="flex:1"></div>'}
+        <div class="ak-right">
+          <button class="ak-reset-sm" onclick="akReset(${i})">↺ صفر</button>
+          <button class="done-btn${done ? ' done' : ''}" onclick="markDone(${i})">${done ? '✓ تم' : 'تم'}</button>
+        </div>
+      </div>`;
+    c.appendChild(div);
+    if (i < ADHKAR.length - 1) {
+      const o = document.createElement('div'); o.className = 'orn'; o.textContent = '· · ·'; c.appendChild(o);
+    }
+  });
+}
+
+function resetAk() {
+  doneMap = {}; akCounts = ADHKAR.map(() => 0);
+  document.getElementById('adhkar-ach').classList.remove('show');
+  document.getElementById('reset-all-btn').style.display = 'block';
+  renderAk();
+}
+
+buildGrid();
+updateUI();
+renderAk();
+
+/* ══ التحكم بالصوت ══ */
+const audio = document.getElementById('bg-audio');
+const playBtn = document.getElementById('play-btn');
+let isPlaying = false;
+
+/* الصوت منخفض ٢٥٪ من البداية لتركيز الذاكر */
+audio.volume = 0.25;
+
+function toggleAudio() {
+  if (isPlaying) {
+    audio.pause();
+    playBtn.textContent = '▶';
+    isPlaying = false;
+  } else {
+    audio.play().catch(() => {});
+    playBtn.textContent = '⏸';
+    isPlaying = true;
+  }
+}
+
+function setVol(v) {
+  audio.volume = v / 100;
+  const icon = document.querySelector('.vol-icon');
+  if (v == 0) icon.textContent = '🔇';
+  else if (v < 40) icon.textContent = '🔉';
+  else icon.textContent = '🔊';
+}
+
+/* تشغيل تلقائي عند أول تفاعل مع الصفحة */
+document.addEventListener('click', function startOnce() {
+  if (!isPlaying) {
+    audio.play().then(() => {
+      playBtn.textContent = '⏸';
+      isPlaying = true;
+    }).catch(() => {});
+  }
+  document.removeEventListener('click', startOnce);
+}, { once: true });
+</script>
+</body>
+</html>
